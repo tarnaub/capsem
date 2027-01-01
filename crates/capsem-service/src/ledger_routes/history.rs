@@ -200,3 +200,156 @@ fn decode_entry(vm_id: &str, db_path: &StdPath, mut row: serde_json::Value) -> R
     serde_json::from_value::<api::HistoryEntry>(row)
         .map_err(|error| ledger_route_error(vm_id, "history", "decode entry", db_path, error))
 }
+
+struct ValidatedHistoryEventsFilter {
+    limit: u16,
+    after: Option<String>,
+    trace_id: Option<String>,
+    turn_id: Option<String>,
+    since: Option<String>,
+    until: Option<String>,
+}
+
+fn validate_history_events_query(params: &api::HistoryEventsQuery) -> Result<ValidatedHistoryEventsFilter, AppError> {
+    let bad = |message: &str| AppError::new(StatusCode::BAD_REQUEST, message.into());
+    let limit = params.validated_limit().map_err(bad)?;
+    if let Some(after) = params.after.as_deref() {
+        let valid_after = after.len() == 12
+            && after
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
+        if !valid_after {
+            return Err(bad("after cursor must be a 12-character lowercase hex event_id"));
+        }
+    }
+    let check_text = |name: &str, value: Option<&str>| -> Result<(), AppError> {
+        if let Some(text) = value {
+            if text.is_empty() || text.len() > 4 * 1024 || text.chars().any(char::is_control) {
+                return Err(AppError::new(StatusCode::BAD_REQUEST, format!("invalid {name} filter")));
+            }
+        }
+        Ok(())
+    };
+    let normalize_timestamp = |name: &str, value: Option<&str>| -> Result<Option<String>, AppError> {
+        let Some(text) = value else {
+            return Ok(None);
+        };
+        if text.is_empty() || text.len() > 64 || text.chars().any(char::is_control) {
+            return Err(AppError::new(
+                StatusCode::BAD_REQUEST,
+                format!("invalid {name} timestamp filter"),
+            ));
+        }
+        let instant = capsem_foundation::time::parse_rfc3339(text).map_err(|_| {
+            AppError::new(
+                StatusCode::BAD_REQUEST,
+                format!("{name} must be a valid RFC 3339 timestamp"),
+            )
+        })?;
+        Ok(Some(capsem_foundation::time::format_rfc3339_micros(instant)))
+    };
+    check_text("trace_id", params.trace_id.as_deref())?;
+    check_text("turn_id", params.turn_id.as_deref())?;
+    let since = normalize_timestamp("since", params.since.as_deref())?;
+    let until = normalize_timestamp("until", params.until.as_deref())?;
+    Ok(ValidatedHistoryEventsFilter {
+        limit,
+        after: params.after.clone(),
+        trace_id: params.trace_id.clone(),
+        turn_id: params.turn_id.clone(),
+        since,
+        until,
+    })
+}
+
+pub(crate) async fn dns_history_page(
+    state: &ServiceState,
+    vm_id: &str,
+    params: &api::HistoryEventsQuery,
+) -> Result<api::DnsHistoryResponse, AppError> {
+    let filter = validate_history_events_query(params)?;
+    let session_dir = resolve_session_dir(state, vm_id)?;
+    let db_path = session_dir.join("session.db");
+    let db = open_ready_session_db(state, vm_id, "history/dns", &db_path).await?;
+    let query = capsem_logger::ledger_protocol::LedgerQuery::DnsHistory {
+        limit: filter.limit.saturating_add(1),
+        after: filter.after,
+        trace_id: filter.trace_id,
+        turn_id: filter.turn_id,
+        since: filter.since,
+        until: filter.until,
+    };
+    let mut sets = db
+        .query(query)
+        .await
+        .map_err(|error| ledger_route_error(vm_id, "history/dns", "query", &db_path, error))?;
+    let rows = sets.drain(..).next().map(ledger_rows_to_objects).unwrap_or_default();
+    let mut events = rows
+        .into_iter()
+        .map(|row| {
+            serde_json::from_value::<api::DnsHistoryEvent>(row)
+                .map_err(|error| ledger_route_error(vm_id, "history/dns", "decode event", &db_path, error))
+        })
+        .collect::<Result<Vec<_>, AppError>>()?;
+    let limit = usize::from(filter.limit);
+    let has_more = events.len() > limit;
+    if has_more {
+        events.truncate(limit);
+    }
+    let next_after = if has_more {
+        events.last().map(|event| event.event_id.clone())
+    } else {
+        None
+    };
+    Ok(api::DnsHistoryResponse {
+        events,
+        next_after,
+        has_more,
+    })
+}
+
+pub(crate) async fn network_history_page(
+    state: &ServiceState,
+    vm_id: &str,
+    params: &api::HistoryEventsQuery,
+) -> Result<api::NetworkHistoryResponse, AppError> {
+    let filter = validate_history_events_query(params)?;
+    let session_dir = resolve_session_dir(state, vm_id)?;
+    let db_path = session_dir.join("session.db");
+    let db = open_ready_session_db(state, vm_id, "history/network", &db_path).await?;
+    let query = capsem_logger::ledger_protocol::LedgerQuery::NetworkHistory {
+        limit: filter.limit.saturating_add(1),
+        after: filter.after,
+        trace_id: filter.trace_id,
+        turn_id: filter.turn_id,
+        since: filter.since,
+        until: filter.until,
+    };
+    let mut sets = db
+        .query(query)
+        .await
+        .map_err(|error| ledger_route_error(vm_id, "history/network", "query", &db_path, error))?;
+    let rows = sets.drain(..).next().map(ledger_rows_to_objects).unwrap_or_default();
+    let mut events = rows
+        .into_iter()
+        .map(|row| {
+            serde_json::from_value::<api::NetworkHistoryEvent>(row)
+                .map_err(|error| ledger_route_error(vm_id, "history/network", "decode event", &db_path, error))
+        })
+        .collect::<Result<Vec<_>, AppError>>()?;
+    let limit = usize::from(filter.limit);
+    let has_more = events.len() > limit;
+    if has_more {
+        events.truncate(limit);
+    }
+    let next_after = if has_more {
+        events.last().map(|event| event.event_id.clone())
+    } else {
+        None
+    };
+    Ok(api::NetworkHistoryResponse {
+        events,
+        next_after,
+        has_more,
+    })
+}

@@ -474,6 +474,8 @@ fn service_proxy_routes() -> Router<Arc<AppState>> {
         .route("/corp/validate", post(proxy::handle_proxy))
         .route("/corp/reload", post(proxy::handle_proxy))
         .route("/vms/{id}/history", get(proxy::handle_proxy))
+        .route("/vms/{id}/history/dns", get(proxy::handle_proxy))
+        .route("/vms/{id}/history/network", get(proxy::handle_proxy))
         .route("/vms/{id}/history/processes", get(proxy::handle_proxy))
         .route("/vms/{id}/history/counts", get(proxy::handle_proxy))
         .route("/vms/{id}/history/transcript", get(proxy::handle_proxy))

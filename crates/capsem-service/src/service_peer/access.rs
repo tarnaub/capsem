@@ -185,6 +185,8 @@ const ROUTES: &[(&str, &str, Access)] = &[
     ("GET", "/vms/{id}/fork/status", Operator),
     ("GET", "/vms/{id}/history", Managed),
     ("GET", "/vms/{id}/history/counts", Operator),
+    ("GET", "/vms/{id}/history/dns", Operator),
+    ("GET", "/vms/{id}/history/network", Operator),
     ("GET", "/vms/{id}/history/processes", Operator),
     ("GET", "/vms/{id}/history/transcript", Operator),
     ("GET", "/vms/{id}/info", Managed),

@@ -712,6 +712,7 @@ mod exec_target;
 mod files_api;
 mod files_paths;
 mod fork;
+mod history_events;
 mod host_ledger_events;
 mod inspection;
 mod interactions;

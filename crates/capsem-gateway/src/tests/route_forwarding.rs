@@ -245,6 +245,8 @@ async fn gateway_security_routes_are_explicitly_forwarded() {
         ("GET", "/vms/test-vm/files/content?path=/root/a.txt"),
         ("POST", "/vms/test-vm/files/content?path=/root/a.txt"),
         ("GET", "/vms/test-vm/history"),
+        ("GET", "/vms/test-vm/history/dns"),
+        ("GET", "/vms/test-vm/history/network"),
         ("GET", "/vms/test-vm/history/processes"),
         ("GET", "/vms/test-vm/history/counts"),
         ("GET", "/vms/test-vm/history/transcript"),

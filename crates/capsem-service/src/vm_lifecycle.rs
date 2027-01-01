@@ -124,6 +124,32 @@ pub(super) async fn handle_history(
     Ok(Json(ledger_routes::history::history_page(&state, &id, &params).await?))
 }
 
+/// GET /vms/{id}/history/dns -- sanitized, cursor-paginated DNS events.
+pub(super) async fn handle_history_dns(
+    actor: crate::caller_auth::AuthenticatedActor,
+    State(state): State<Arc<ServiceState>>,
+    Path(id): Path<String>,
+    Query(params): Query<api::HistoryEventsQuery>,
+) -> Result<Json<api::DnsHistoryResponse>, AppError> {
+    actor.require_operator()?;
+    Ok(Json(
+        ledger_routes::history::dns_history_page(&state, &id, &params).await?,
+    ))
+}
+
+/// GET /vms/{id}/history/network -- sanitized, cursor-paginated network events.
+pub(super) async fn handle_history_network(
+    actor: crate::caller_auth::AuthenticatedActor,
+    State(state): State<Arc<ServiceState>>,
+    Path(id): Path<String>,
+    Query(params): Query<api::HistoryEventsQuery>,
+) -> Result<Json<api::NetworkHistoryResponse>, AppError> {
+    actor.require_operator()?;
+    Ok(Json(
+        ledger_routes::history::network_history_page(&state, &id, &params).await?,
+    ))
+}
+
 /// GET /vms/{id}/history/processes -- process-centric view of audit events.
 pub(super) async fn handle_history_processes(
     State(state): State<Arc<ServiceState>>,

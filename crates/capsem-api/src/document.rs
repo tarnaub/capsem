@@ -291,6 +291,20 @@ pub fn openapi() -> OpenApi {
         .operation::<HistoryResponse>("/vms/{id}/history", "getVmHistory")
         .parameters(Some(HistoryQuery::into_params(|| Some(ParameterIn::Query))));
     doc.add("/vms/{id}/history", HttpMethod::Get, history);
+    let dns_history = doc
+        .operation::<DnsHistoryResponse>("/vms/{id}/history/dns", "getVmDnsHistory")
+        .description(Some(
+            "Read sanitized, cursor-paginated DNS events from a session ledger.",
+        ))
+        .parameters(Some(HistoryEventsQuery::into_params(|| Some(ParameterIn::Query))));
+    doc.add("/vms/{id}/history/dns", HttpMethod::Get, dns_history);
+    let network_history = doc
+        .operation::<NetworkHistoryResponse>("/vms/{id}/history/network", "getVmNetworkHistory")
+        .description(Some(
+            "Read sanitized, cursor-paginated network events from a session ledger without headers, body previews, query strings, or credential references.",
+        ))
+        .parameters(Some(HistoryEventsQuery::into_params(|| Some(ParameterIn::Query))));
+    doc.add("/vms/{id}/history/network", HttpMethod::Get, network_history);
     doc.diagnostics();
     doc.get::<AssetStatus>("/assets/status", "getAssetStatus");
     doc.get::<UpdateStatusResponse>("/update/status", "getUpdateStatus");

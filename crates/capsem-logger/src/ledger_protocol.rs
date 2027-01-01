@@ -158,6 +158,22 @@ pub enum LedgerQuery {
         limit: u16,
         offset: u64,
     },
+    DnsHistory {
+        limit: u16,
+        after: Option<String>,
+        trace_id: Option<String>,
+        turn_id: Option<String>,
+        since: Option<String>,
+        until: Option<String>,
+    },
+    NetworkHistory {
+        limit: u16,
+        after: Option<String>,
+        trace_id: Option<String>,
+        turn_id: Option<String>,
+        since: Option<String>,
+        until: Option<String>,
+    },
     StatsDetail,
     Triage {
         limit: u16,
@@ -186,6 +202,30 @@ impl LedgerQuery {
             Self::History {
                 layers, search, limit, ..
             } => !layers.is_empty() && valid_limit(*limit) && search.as_deref().is_none_or(bounded_text),
+            Self::DnsHistory {
+                limit,
+                after,
+                trace_id,
+                turn_id,
+                since,
+                until,
+            }
+            | Self::NetworkHistory {
+                limit,
+                after,
+                trace_id,
+                turn_id,
+                since,
+                until,
+            } => {
+                let valid_ts = |value: &str| value.len() <= MAX_TIMESTAMP_BYTES && !value.chars().any(char::is_control);
+                valid_limit(*limit)
+                    && after.as_deref().is_none_or(valid_event_id)
+                    && trace_id.as_deref().is_none_or(bounded_text)
+                    && turn_id.as_deref().is_none_or(bounded_text)
+                    && since.as_deref().is_none_or(valid_ts)
+                    && until.as_deref().is_none_or(valid_ts)
+            }
             Self::StatsDetail => true,
         };
         if valid {

@@ -255,6 +255,8 @@ pub(super) fn build_service_router(state: Arc<ServiceState>) -> Router {
         .route("/corp/validate", post(handle_corp_validate))
         .route("/corp/reload", post(handle_corp_reload))
         .route("/vms/{id}/history", get(handle_history))
+        .route("/vms/{id}/history/dns", get(handle_history_dns))
+        .route("/vms/{id}/history/network", get(handle_history_network))
         .route("/vms/{id}/history/processes", get(handle_history_processes))
         .route("/vms/{id}/history/counts", get(handle_history_counts))
         .route("/vms/{id}/history/transcript", get(handle_history_transcript))

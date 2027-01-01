@@ -72,6 +72,42 @@ fn statements(query: LedgerQuery) -> Result<Vec<Statement>, String> {
             limit,
             offset,
         } => history_statements(&layers, search, limit, offset),
+        LedgerQuery::DnsHistory {
+            limit,
+            after,
+            trace_id,
+            turn_id,
+            since,
+            until,
+        } => Ok(vec![(
+            DNS_HISTORY_SQL.into(),
+            vec![
+                json!(limit),
+                after.map_or(Value::Null, Value::String),
+                trace_id.map_or(Value::Null, Value::String),
+                turn_id.map_or(Value::Null, Value::String),
+                since.map_or(Value::Null, Value::String),
+                until.map_or(Value::Null, Value::String),
+            ],
+        )]),
+        LedgerQuery::NetworkHistory {
+            limit,
+            after,
+            trace_id,
+            turn_id,
+            since,
+            until,
+        } => Ok(vec![(
+            NETWORK_HISTORY_SQL.into(),
+            vec![
+                json!(limit),
+                after.map_or(Value::Null, Value::String),
+                trace_id.map_or(Value::Null, Value::String),
+                turn_id.map_or(Value::Null, Value::String),
+                since.map_or(Value::Null, Value::String),
+                until.map_or(Value::Null, Value::String),
+            ],
+        )]),
         LedgerQuery::StatsDetail => Ok(stats_detail_statements()),
         LedgerQuery::Triage { limit } => Ok(triage_statements(limit)),
     }
@@ -79,6 +115,13 @@ fn statements(query: LedgerQuery) -> Result<Vec<Statement>, String> {
 
 #[cfg(test)]
 mod tests;
+
+// Strict allowlist projection for sanitized DNS history (never reads credential_ref or policy_reason).
+const DNS_HISTORY_SQL: &str = "SELECT event_id, timestamp, qname, qtype, rcode, answer_ip, decision,     matched_rule, source_proto, process_name, upstream_resolver_ms, policy_mode, policy_action,     policy_rule, trace_id, turn_id FROM dns_events     WHERE (?2 IS NULL OR id > (SELECT id FROM dns_events WHERE event_id = ?2 ORDER BY id DESC LIMIT 1))     AND (?3 IS NULL OR trace_id = ?3)     AND (?4 IS NULL OR turn_id = ?4)     AND (?5 IS NULL OR timestamp >= ?5)     AND (?6 IS NULL OR timestamp <= ?6)     ORDER BY id ASC LIMIT ?1";
+
+// Strict allowlist projection for sanitized network history: never reads request_headers,
+// response_headers, request_body_preview, response_body_preview, query, or credential_ref.
+const NETWORK_HISTORY_SQL: &str = "SELECT event_id, timestamp, domain, COALESCE(port, 443) AS port,     decision, process_name, pid, method, path, status_code,     COALESCE(bytes_sent, 0) AS bytes_sent, COALESCE(bytes_received, 0) AS bytes_received,     COALESCE(duration_ms, 0) AS duration_ms, conn_type, matched_rule, policy_mode, policy_action,     policy_rule, trace_id, turn_id FROM net_events     WHERE (?2 IS NULL OR id > (SELECT id FROM net_events WHERE event_id = ?2 ORDER BY id DESC LIMIT 1))     AND (?3 IS NULL OR trace_id = ?3)     AND (?4 IS NULL OR turn_id = ?4)     AND (?5 IS NULL OR timestamp >= ?5)     AND (?6 IS NULL OR timestamp <= ?6)     ORDER BY id ASC LIMIT ?1";
 
 const EXEC_WINDOW: &str = "SELECT timestamp, 'exec' AS layer, exec_id AS ref, command AS summary, \
     exit_code AS status, duration_ms, trace_id FROM exec_events WHERE timestamp >= ?2 \

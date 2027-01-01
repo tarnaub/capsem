@@ -4568,6 +4568,206 @@
         }
       }
     },
+    "/vms/{id}/history/dns": {
+      "get": {
+        "description": "Read sanitized, cursor-paginated DNS events from a session ledger.",
+        "operationId": "getVmDnsHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum events to return (1..=1000, default 100).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "maximum": 1000,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "description": "Exclusive cursor (`event_id`, 12 lowercase hex characters) from the previous page.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "trace_id",
+            "in": "query",
+            "description": "Exact `trace_id` filter.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "turn_id",
+            "in": "query",
+            "description": "Exact `turn_id` filter.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "description": "Inclusive lower bound on event `timestamp` (RFC 3339 / ISO 8601).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "description": "Inclusive upper bound on event `timestamp` (RFC 3339 / ISO 8601).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsHistoryResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP error; inspect status and error body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vms/{id}/history/network": {
+      "get": {
+        "description": "Read sanitized, cursor-paginated network events from a session ledger without headers, body previews, query strings, or credential references.",
+        "operationId": "getVmNetworkHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum events to return (1..=1000, default 100).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "maximum": 1000,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "description": "Exclusive cursor (`event_id`, 12 lowercase hex characters) from the previous page.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "trace_id",
+            "in": "query",
+            "description": "Exact `trace_id` filter.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "turn_id",
+            "in": "query",
+            "description": "Exact `turn_id` filter.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "description": "Inclusive lower bound on event `timestamp` (RFC 3339 / ISO 8601).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "description": "Inclusive upper bound on event `timestamp` (RFC 3339 / ISO 8601).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkHistoryResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP error; inspect status and error body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/vms/{id}/info": {
       "get": {
         "operationId": "getVmInfo",
@@ -7778,6 +7978,128 @@
             "minimum": 0
           }
         }
+      },
+      "DnsHistoryEvent": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "timestamp",
+          "qname",
+          "qtype",
+          "rcode",
+          "decision"
+        ],
+        "properties": {
+          "answer_ip": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decision": {
+            "type": "string"
+          },
+          "event_id": {
+            "type": "string"
+          },
+          "matched_rule": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "policy_action": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "policy_mode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "policy_rule": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "process_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "qname": {
+            "type": "string"
+          },
+          "qtype": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "rcode": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "source_proto": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "trace_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "turn_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "upstream_resolver_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DnsHistoryResponse": {
+        "type": "object",
+        "required": [
+          "events",
+          "has_more"
+        ],
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsHistoryEvent"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_after": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "EnrollmentKind": {
         "type": "string",
@@ -12788,6 +13110,150 @@
           "error",
           "redirected"
         ]
+      },
+      "NetworkHistoryEvent": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "timestamp",
+          "domain",
+          "port",
+          "decision",
+          "bytes_sent",
+          "bytes_received",
+          "duration_ms"
+        ],
+        "properties": {
+          "bytes_received": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "bytes_sent": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "conn_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "decision": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "event_id": {
+            "type": "string"
+          },
+          "matched_rule": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "method": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pid": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "policy_action": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "policy_mode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "policy_rule": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "port": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "process_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status_code": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "trace_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "turn_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "NetworkHistoryResponse": {
+        "type": "object",
+        "required": [
+          "events",
+          "has_more"
+        ],
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetworkHistoryEvent"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_after": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "NetworkInfo": {
         "type": "object",
