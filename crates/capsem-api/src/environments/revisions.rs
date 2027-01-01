@@ -93,3 +93,12 @@ pub struct EnvironmentTomlValidationResponse {
     #[schema(value_type = EnvironmentSpecification<EnvironmentImageSelection, EnvironmentRepositorySelection, EnvironmentCatalogSelection, EnvironmentMcpCatalogInput>)]
     pub specification: EnvironmentDraft,
 }
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EnvironmentEffectiveDigestResponse {
+    pub environment_id: String,
+    pub revision_id: String,
+    pub policy_digest: String,
+    pub corporate_policy_id: String,
+}

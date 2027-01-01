@@ -42,6 +42,10 @@ pub(super) fn build_service_router(state: Arc<ServiceState>) -> Router {
             post(environment_routes::history::validate_toml),
         )
         .route(
+            "/environments/{id}/revisions/{revision_id}/effective-digest",
+            post(environment_routes::history::effective_digest),
+        )
+        .route(
             "/environments/{id}/revisions/{revision_id}/readiness",
             get(environment_routes::readiness),
         )

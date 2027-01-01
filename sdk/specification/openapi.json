@@ -1056,6 +1056,57 @@
         }
       }
     },
+    "/environments/{id}/revisions/{revision_id}/effective-digest": {
+      "post": {
+        "description": "Compile a committed environment revision with the current corporate policy in memory without applying or writing anything, and return its effective policy digest.",
+        "operationId": "getEnvironmentEffectiveDigest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentEffectiveDigestResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "HTTP error; inspect status and error body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/environments/{id}/revisions/{revision_id}/info": {
       "get": {
         "operationId": "getEnvironmentRevision",
@@ -8330,6 +8381,30 @@
         },
         "additionalProperties": false
       },
+      "EnvironmentEffectiveDigestResponse": {
+        "type": "object",
+        "required": [
+          "environment_id",
+          "revision_id",
+          "policy_digest",
+          "corporate_policy_id"
+        ],
+        "properties": {
+          "corporate_policy_id": {
+            "type": "string"
+          },
+          "environment_id": {
+            "type": "string"
+          },
+          "policy_digest": {
+            "type": "string"
+          },
+          "revision_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "EnvironmentIdentity": {
         "type": "object",
         "required": [
@@ -14258,6 +14333,12 @@
           "desired"
         ],
         "properties": {
+          "acknowledged": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "boot": {
             "oneOf": [
               {
@@ -14268,8 +14349,26 @@
               }
             ]
           },
+          "corporate_policy_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "desired": {
             "$ref": "#/components/schemas/EnvironmentRevisionReference"
+          },
+          "environment_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "generation": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "live_policy": {
             "oneOf": [

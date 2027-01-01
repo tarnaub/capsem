@@ -106,6 +106,19 @@ pub fn openapi() -> OpenApi {
         "/environments/{id}/revisions/{revision_id}/validate",
         "validateEnvironmentToml",
     );
+    let effective_digest = doc
+        .operation::<EnvironmentEffectiveDigestResponse>(
+            "/environments/{id}/revisions/{revision_id}/effective-digest",
+            "getEnvironmentEffectiveDigest",
+        )
+        .description(Some(
+            "Compile a committed environment revision with the current corporate policy in memory without applying or writing anything, and return its effective policy digest.",
+        ));
+    doc.add(
+        "/environments/{id}/revisions/{revision_id}/effective-digest",
+        HttpMethod::Post,
+        effective_digest,
+    );
     doc.get::<environments::EnvironmentReadinessResponse>(
         "/environments/{id}/revisions/{revision_id}/readiness",
         "getEnvironmentReadiness",

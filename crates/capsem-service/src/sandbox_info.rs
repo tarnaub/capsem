@@ -11,12 +11,20 @@ pub(super) fn running_sandbox_info(i: &InstanceInfo) -> SandboxInfo {
                 revision_id: reference.revision_id.clone(),
             }
         };
+        let generation = i.generation.to_string();
         capsem_api::SandboxEnvironment {
+            environment_id: Some(binding.desired.environment_id.clone()),
             boot: binding.acknowledged.then(|| reference(&binding.boot)),
             live_policy: binding.acknowledged.then(|| reference(&binding.live_policy)),
             desired: reference(&binding.desired),
-            owner_generation: Some(i.generation.to_string()),
+            generation: Some(generation.clone()),
+            owner_generation: Some(generation),
             policy_digest: binding.acknowledged.then(|| binding.policy_digest.clone()),
+            corporate_policy_id: binding
+                .acknowledged
+                .then(|| binding.corporate_policy_id.clone())
+                .filter(|value| !value.is_empty()),
+            acknowledged: Some(binding.acknowledged),
             pending_restart: binding.acknowledged.then_some(binding.pending_restart),
             unavailable_credentials: binding.unavailable_credentials.clone(),
         }
@@ -50,14 +58,18 @@ pub(super) fn inactive_sandbox_info(
         .environment
         .as_ref()
         .map(|reference| capsem_api::SandboxEnvironment {
+            environment_id: Some(reference.environment_id.clone()),
             boot: None,
             live_policy: None,
             desired: capsem_api::environments::EnvironmentRevisionReference {
                 environment_id: reference.environment_id.clone(),
                 revision_id: reference.revision_id.clone(),
             },
+            generation: None,
             owner_generation: None,
             policy_digest: None,
+            corporate_policy_id: None,
+            acknowledged: Some(false),
             pending_restart: None,
             unavailable_credentials: Vec::new(),
         });

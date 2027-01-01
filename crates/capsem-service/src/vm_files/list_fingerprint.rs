@@ -51,6 +51,22 @@ pub(crate) fn list_response_fingerprint(state: &ServiceState) -> String {
             append_fingerprint_field(&mut fingerprint, &i.base_version);
             append_fingerprint_field(&mut fingerprint, i.forked_from.as_deref().unwrap_or(""));
             append_labels_fingerprint(&mut fingerprint, i.labels.as_ref());
+            if let Some(binding) = &i.environment {
+                let _ = write!(
+                    fingerprint,
+                    "env={}:{}:{}:{}:{}:{}:{}:{}:{}:{:?};",
+                    i.generation,
+                    binding.desired.environment_id,
+                    binding.boot.revision_id,
+                    binding.desired.revision_id,
+                    binding.live_policy.revision_id,
+                    binding.policy_digest,
+                    binding.corporate_policy_id,
+                    binding.acknowledged,
+                    binding.pending_restart,
+                    binding.unavailable_credentials,
+                );
+            }
         }
     }
     {

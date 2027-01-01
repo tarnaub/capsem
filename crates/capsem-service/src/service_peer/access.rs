@@ -81,6 +81,11 @@ const ROUTES: &[(&str, &str, Access)] = &[
         Environment,
     ),
     ("POST", "/environments/{id}/revisions/{revision_id}/validate", Operator),
+    (
+        "POST",
+        "/environments/{id}/revisions/{revision_id}/effective-digest",
+        Operator,
+    ),
     ("GET", "/environments/{id}/rules/list", Environment),
     ("GET", "/environments/{id}/skills/list", Environment),
     ("GET", "/environments/{id}/skills/{skill_id}/info", Environment),

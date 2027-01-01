@@ -131,9 +131,7 @@ pub(super) async fn validate(state: &Arc<ServiceState>, review: ReviewedEnvironm
         .map_err(|_| Error::Resolution(EnvironmentResolutionError::Unavailable))?
         .unavailable;
     owner.validate(state, false).map_err(|_| Error::Conflict)?;
-    let canonical = serde_json::to_value(&corporate).map_err(|_| Error::WorkerFailed)?;
-    let bytes = serde_json::to_vec(&canonical).map_err(|_| Error::WorkerFailed)?;
-    let corporate_policy_id = format!("blake3:{}", capsem_crypto::blake3::hash(&bytes).to_hex());
+    let corporate_policy_id = crate::active_policy::corporate_policy_id(&corporate).map_err(|_| Error::WorkerFailed)?;
     Ok(Plan {
         owner,
         target: review.target,
@@ -331,7 +329,7 @@ async fn apply_runtime(
     }
     let session_dir = plan.session_dir.clone();
     let policy = plan.policy.clone();
-    let published = state
+    let mut published = state
         .off_worker(move |_| active_policy::publish_active_policy(&session_dir, &policy))
         .await
         .ok()
@@ -340,6 +338,7 @@ async fn apply_runtime(
             reason: "approved active policy could not be published",
             recovery: Recovery::Fence,
         })?;
+    published.corporate_policy_id = Some(plan.corporate_policy_id.clone());
     if published.digest != plan.binding.policy_digest {
         active_policy::apply_to_owner(state, &plan.owner, &published, mutation)
             .await
@@ -365,6 +364,7 @@ async fn apply_runtime(
             recovery: Recovery::Fence,
         })?;
     binding.live_policy = desired.clone();
+    binding.corporate_policy_id.clone_from(&plan.corporate_policy_id);
     binding.unavailable_credentials = plan.unavailable_credentials.clone();
     drop(instances);
     Ok(())

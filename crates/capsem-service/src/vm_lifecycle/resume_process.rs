@@ -142,6 +142,7 @@ impl ServiceState {
                 reference.clone(),
                 active_policy.digest.clone(),
             );
+            binding.corporate_policy_id = active_policy.corporate_policy_id.clone().unwrap_or_default();
             binding.cold_restart = !entry.suspended;
             binding.unavailable_credentials = unavailable_credentials;
             binding

@@ -15,8 +15,30 @@ pub(crate) use apply::apply_to_owner;
 pub(crate) struct PublishedActivePolicy {
     pub(crate) path: PathBuf,
     pub(crate) digest: String,
+    pub(crate) corporate_policy_id: Option<String>,
     pub(crate) bytes: Vec<u8>,
     pub(crate) runtime: Arc<capsem_core::net::policy_config::CompiledActivePolicy>,
+}
+
+/// Deterministic BLAKE3 digest of the canonicalized corporate settings file.
+pub(crate) fn corporate_policy_id(corporate: &capsem_config::SettingsFile) -> Result<String> {
+    let canonical = serde_json::to_value(corporate).context("canonicalize corporate policy")?;
+    let bytes = serde_json::to_vec(&canonical).context("encode canonical corporate policy")?;
+    Ok(format!("blake3:{}", capsem_crypto::blake3::hash(&bytes).to_hex()))
+}
+
+/// Compile and hash an active policy strictly in memory, matching
+/// `publish_active_policy` byte for byte without touching the filesystem.
+pub(crate) fn compute_active_policy_digest(active_policy: &ActivePolicyFile) -> Result<String> {
+    let serialized = toml::to_string_pretty(active_policy).context("serialize active policy")?;
+    let exact: ActivePolicyFile = toml::from_str(&serialized).context("parse serialized active policy")?;
+    let _ = exact
+        .compile_runtime()
+        .map_err(anyhow::Error::msg)
+        .context("compile serialized active policy")?;
+    Ok(capsem_core::net::policy_config::active_policy_digest(
+        serialized.as_bytes(),
+    ))
 }
 
 impl PublishedActivePolicy {
@@ -36,10 +58,13 @@ impl ServiceState {
         let (settings, corp) = capsem_core::net::policy_config::load_policy_files()
             .map_err(anyhow::Error::msg)
             .context("load the policy inputs")?;
+        let corp_id = corporate_policy_id(&corp)?;
         let active_policy = ActivePolicyFile::from_settings_and_corp(&settings, &corp)
             .map_err(anyhow::Error::msg)
             .context("build the active policy")?;
-        publish_active_policy(session_dir, &active_policy)
+        let mut published = publish_active_policy(session_dir, &active_policy)?;
+        published.corporate_policy_id = Some(corp_id);
+        Ok(published)
     }
 
     /// Capture each launch owner with the policy inputs belonging to it.
@@ -204,6 +229,7 @@ pub(crate) fn publish_active_policy(
     Ok(PublishedActivePolicy {
         path: active_policy_path,
         digest: capsem_core::net::policy_config::active_policy_digest(serialized.as_bytes()),
+        corporate_policy_id: None,
         bytes: serialized.into_bytes(),
         runtime,
     })

@@ -203,6 +203,7 @@ mod catalogs;
 
 mod changes;
 
+mod effective_digest;
 mod readiness;
 
 mod request_lifetime;

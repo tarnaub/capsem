@@ -261,11 +261,19 @@ pub struct SessionDbStatus {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SandboxEnvironment {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub environment_id: Option<String>,
     pub boot: Option<crate::environments::EnvironmentRevisionReference>,
     pub live_policy: Option<crate::environments::EnvironmentRevisionReference>,
     pub desired: crate::environments::EnvironmentRevisionReference,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub generation: Option<String>,
     pub owner_generation: Option<String>,
     pub policy_digest: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corporate_policy_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acknowledged: Option<bool>,
     pub pending_restart: Option<bool>,
     /// Names of the environment's secrets this sandbox cannot use: approved
     /// only for another sandbox, or without a stored value. Checked at each

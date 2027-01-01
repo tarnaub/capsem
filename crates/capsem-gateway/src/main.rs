@@ -367,6 +367,10 @@ fn service_proxy_routes() -> Router<Arc<AppState>> {
             post(proxy::handle_proxy),
         )
         .route(
+            "/environments/{id}/revisions/{revision_id}/effective-digest",
+            post(proxy::handle_proxy),
+        )
+        .route(
             "/environments/{id}/revisions/{revision_id}/readiness",
             get(proxy::handle_proxy),
         )

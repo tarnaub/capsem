@@ -68,6 +68,9 @@ pub(crate) async fn apply_to_owner(
         .ok_or("policy owner changed")?;
     if let Some(binding) = &mut instance.environment {
         binding.policy_digest.clone_from(expected);
+        if let Some(corp_id) = &published.corporate_policy_id {
+            binding.corporate_policy_id.clone_from(corp_id);
+        }
     }
     drop(instances);
     Ok(())

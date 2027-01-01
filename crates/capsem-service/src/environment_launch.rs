@@ -15,6 +15,7 @@ pub(crate) struct EnvironmentBinding {
     pub(crate) live_policy: EnvironmentRevisionParent,
     pub(crate) desired: EnvironmentRevisionParent,
     pub(crate) policy_digest: String,
+    pub(crate) corporate_policy_id: String,
     pub(crate) acknowledged: bool,
     pub(crate) pending_restart: bool,
     /// This generation started from a stopped persistent VM.
@@ -29,6 +30,7 @@ impl EnvironmentBinding {
             live_policy: reference.clone(),
             desired: reference,
             policy_digest,
+            corporate_policy_id: String::new(),
             acknowledged: false,
             pending_restart: false,
             cold_restart: false,
@@ -156,12 +158,15 @@ impl ServiceState {
         let corporate = capsem_core::net::policy_config::load_corp_policy_files()
             .map_err(anyhow::Error::msg)
             .context("load current corporate environment policy")?;
+        let corp_id = crate::active_policy::corporate_policy_id(&corporate)?;
         let inputs = EnvironmentPolicyInputs::new(&boot.specification, &live.specification, &corporate);
         let policy = runtime
             .block_on(crate::environment_routes::launch_policy(self, &inputs))
             .context("admit and compile selected environment rule catalogs")?;
+        let mut published = crate::active_policy::publish_active_policy(session_dir, &policy)?;
+        published.corporate_policy_id = Some(corp_id);
         Ok(EnvironmentLaunch {
-            policy: crate::active_policy::publish_active_policy(session_dir, &policy)?,
+            policy: published,
             variables,
             unavailable_credentials,
         })
